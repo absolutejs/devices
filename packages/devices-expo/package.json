@@ -1,9 +1,9 @@
 {
   "name": "@absolutejs/devices-expo",
-	"version": "0.0.12",
+	"version": "0.0.13",
   "description": "Expo runtime adapter for @absolutejs/devices",
   "type": "module",
-  "license": "BSL-1.1",
+  "license": "BUSL-1.1",
   "author": "Alex Kahn",
   "repository": {
     "type": "git",

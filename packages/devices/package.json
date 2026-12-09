@@ -1,9 +1,9 @@
 {
   "name": "@absolutejs/devices",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Provider-neutral device capability contracts and web, SSR, and test adapters for AbsoluteJS",
   "type": "module",
-  "license": "BSL-1.1",
+  "license": "BUSL-1.1",
   "author": "Alex Kahn",
   "repository": {
     "type": "git",

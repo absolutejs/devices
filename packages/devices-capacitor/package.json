@@ -1,9 +1,9 @@
 {
   "name": "@absolutejs/devices-capacitor",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Capacitor runtime adapter for @absolutejs/devices",
   "type": "module",
-  "license": "BSL-1.1",
+  "license": "BUSL-1.1",
   "author": "Alex Kahn",
   "repository": {
     "type": "git",
