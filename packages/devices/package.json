@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/devices",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Provider-neutral device capability contracts and web, SSR, and test adapters for AbsoluteJS",
   "type": "module",
   "license": "BUSL-1.1",
@@ -16,7 +16,10 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -42,7 +45,13 @@
     "./web": {
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
-    }
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "publishConfig": {
     "access": "public"
@@ -50,5 +59,8 @@
   "scripts": {
     "build": "bun build src/index.ts --outdir dist --target=browser && bun build src/runtime.ts --outdir dist --target=browser && bun build src/ssr.ts --outdir dist --target=browser && bun build src/testing.ts --outdir dist --target=browser && bun build src/web.ts --outdir dist --target=browser && tsc --emitDeclarationOnly -p tsconfig.build.json",
     "typecheck": "tsc --noEmit"
+  },
+  "absolutejs": {
+    "manifestContract": 2
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/devices-capacitor",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Capacitor runtime adapter for @absolutejs/devices",
   "type": "module",
   "license": "BUSL-1.1",
@@ -21,7 +21,10 @@
     "ios/Sources/",
     "Package.swift",
     "AbsoluteDevicesCapacitor.podspec",
-    "README.md"
+    "README.md",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -79,7 +82,13 @@
     "./system-bars": {
       "types": "./dist/systemBars.d.ts",
       "import": "./dist/systemBars.js"
-    }
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "publishConfig": {
     "access": "public"
@@ -299,6 +308,7 @@
       },
       "format": 1,
       "provider": "capacitor"
-    }
+    },
+    "manifestContract": 2
   }
 }

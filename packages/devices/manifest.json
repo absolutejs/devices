@@ -1,0 +1,25 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/devices",
+    "category": "devices",
+    "tagline": "Access device capabilities through web, server and test adapters",
+    "description": "Provider-neutral device capability contracts and web, SSR, and test adapters for AbsoluteJS",
+    "docsUrl": "https://github.com/absolutejs/devices/tree/main/packages/devices"
+  },
+  "discovery": {
+    "intents": [
+      "access device capabilities through web, server and test adapters"
+    ],
+    "keywords": ["devices"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/devices in application code. Additional entry points include ./runtime, ./ssr, ./testing, ./web."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}
