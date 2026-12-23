@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/devices",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "description": "Provider-neutral device capability contracts and web, SSR, and test adapters for AbsoluteJS",
   "type": "module",
   "license": "BUSL-1.1",

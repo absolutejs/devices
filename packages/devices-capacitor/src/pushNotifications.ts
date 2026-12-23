@@ -8,6 +8,7 @@ import {
 } from "@capacitor/push-notifications";
 import {
   DeviceError,
+  createDevicePushLifecycle,
   availableCapability,
   normalizeDeviceError,
   unavailableCapability,
@@ -147,6 +148,13 @@ export const createCapacitorPushNotificationsCapability = (
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0)
     throw new TypeError("Push registrationTimeoutMs must be positive.");
 
+  const guard = createDevicePushLifecycle(async () => {
+    requireInstalled(bindings);
+    return (
+      permissionStatus(await bindings.pushNotifications.checkPermissions())
+        .state === "granted"
+    );
+  });
   return {
     capability: async () =>
       installed(bindings)
@@ -155,118 +163,137 @@ export const createCapacitorPushNotificationsCapability = (
             "unsupported",
             "The Capacitor Push Notifications plugin is not installed.",
           ),
-    disable: async () => {
-      requireInstalled(bindings);
-      let backendError: unknown;
-      try {
-        await options.onUnregistration?.();
-      } catch (error) {
-        backendError = error;
-      }
-      try {
-        await bindings.pushNotifications.unregister();
-      } catch (error) {
-        throw nativeFailure(
-          error,
-          "Failed to disable native push notifications.",
-        );
-      }
-      if (backendError !== undefined)
-        throw nativeFailure(
-          backendError,
-          "Native push was disabled, but its backend installation could not be removed.",
-        );
-    },
-    enable: async () => {
-      requireInstalled(bindings);
-      try {
-        await new Promise<void>(async (resolve, reject) => {
-          let settled = false;
-          let registrationHandle:
-            | Awaited<ReturnType<PushNotificationsPlugin["addListener"]>>
-            | undefined;
-          let errorHandle:
-            | Awaited<ReturnType<PushNotificationsPlugin["addListener"]>>
-            | undefined;
-          const finish = async (error?: unknown) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            await Promise.allSettled([
-              registrationHandle?.remove(),
-              errorHandle?.remove(),
-            ]);
-            if (error === undefined) resolve();
-            else reject(error);
-          };
-          const timer = setTimeout(
-            () =>
-              void finish(
-                new DeviceError(
-                  "temporarily-unavailable",
-                  "Native push registration timed out.",
-                ),
-              ),
-            timeoutMs,
+    disable: () =>
+      guard.disable(async () => {
+        requireInstalled(bindings);
+        let backendError: unknown;
+        try {
+          await options.onUnregistration?.();
+        } catch (error) {
+          backendError = error;
+        }
+        try {
+          await bindings.pushNotifications.unregister();
+        } catch (error) {
+          throw nativeFailure(
+            error,
+            "Failed to disable native push notifications.",
           );
-          try {
-            registrationHandle = await bindings.pushNotifications.addListener(
-              "registration",
-              ({ value }) => {
-                const token = value.trim();
-                if (!token) {
-                  void finish(
-                    new DeviceError(
-                      "failed",
-                      "Native push registration returned an empty token.",
-                    ),
-                  );
-                  return;
-                }
-                const platform =
-                  bindings.capacitor.getPlatform() === "ios" ? "apns" : "fcm";
-                Promise.resolve(options.onRegistration?.({ platform, token }))
-                  .then(() => finish())
-                  .catch((error) =>
-                    finish(
-                      nativeFailure(
-                        error,
-                        "The backend rejected native push registration.",
-                      ),
-                    ),
-                  );
-              },
-            );
-            errorHandle = await bindings.pushNotifications.addListener(
-              "registrationError",
-              ({ error }) =>
+        }
+        if (backendError !== undefined)
+          throw nativeFailure(
+            backendError,
+            "Native push was disabled, but its backend installation could not be removed.",
+          );
+      }),
+    enable: () =>
+      guard.enable(async (check) => {
+        requireInstalled(bindings);
+        try {
+          await new Promise<void>(async (resolve, reject) => {
+            let settled = false,
+              received = false;
+            let registrationHandle:
+              | Awaited<ReturnType<PushNotificationsPlugin["addListener"]>>
+              | undefined;
+            let errorHandle:
+              | Awaited<ReturnType<PushNotificationsPlugin["addListener"]>>
+              | undefined;
+            const finish = async (error?: unknown) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              await Promise.allSettled([
+                registrationHandle?.remove(),
+                errorHandle?.remove(),
+              ]);
+              if (error === undefined) resolve();
+              else reject(error);
+            };
+            const timer = setTimeout(
+              () =>
                 void finish(
                   new DeviceError(
                     "temporarily-unavailable",
-                    `Native push registration failed: ${error}`,
+                    "Native push registration timed out.",
                   ),
                 ),
+              timeoutMs,
             );
-            await bindings.pushNotifications.register();
-          } catch (error) {
-            await finish(
-              nativeFailure(error, "Failed to register for native push."),
+            try {
+              registrationHandle = await bindings.pushNotifications.addListener(
+                "registration",
+                ({ value }) => {
+                  if (settled || received) return;
+                  received = true;
+                  clearTimeout(timer);
+                  const token = value.trim();
+                  if (!token) {
+                    void finish(
+                      new DeviceError(
+                        "failed",
+                        "Native push registration returned an empty token.",
+                      ),
+                    );
+                    return;
+                  }
+                  const platform =
+                    bindings.capacitor.getPlatform() === "ios" ? "apns" : "fcm";
+                  check()
+                    .then(() => options.onRegistration?.({ platform, token }))
+                    .then(check)
+                    .then(() => finish())
+                    .catch((error) =>
+                      finish(
+                        nativeFailure(
+                          error,
+                          "The backend rejected native push registration.",
+                        ),
+                      ),
+                    );
+                },
+              );
+              if (settled) {
+                await registrationHandle.remove();
+                return;
+              }
+              errorHandle = await bindings.pushNotifications.addListener(
+                "registrationError",
+                () =>
+                  !received &&
+                  void finish(
+                    new DeviceError(
+                      "temporarily-unavailable",
+                      "Native push registration failed.",
+                    ),
+                  ),
+              );
+              await check();
+              if (settled) {
+                await errorHandle.remove();
+                return;
+              }
+              await bindings.pushNotifications.register();
+            } catch (error) {
+              if (!received)
+                await finish(
+                  nativeFailure(error, "Failed to register for native push."),
+                );
+            }
+          });
+        } catch (registrationError) {
+          try {
+            await bindings.pushNotifications.unregister();
+          } catch (rollbackError) {
+            throw new DeviceError(
+              "failed",
+              "Native push registration failed and could not be rolled back.",
+              { cause: new AggregateError([registrationError, rollbackError]) },
             );
           }
-        });
-      } catch (registrationError) {
-        try {
-          await bindings.pushNotifications.unregister();
-        } catch (rollbackError) {
-          throw new DeviceError(
-            "failed",
-            "Native push registration failed and could not be rolled back.",
-            { cause: new AggregateError([registrationError, rollbackError]) },
-          );
+          throw registrationError;
         }
-        throw registrationError;
-      }
-    },
+      }),
     onAction: async (listener) => {
       requireInstalled(bindings);
       try {

@@ -14,7 +14,15 @@ let launchResponse: Response | null = null;
 let responseListener: ((value: Response) => void) | undefined;
 let cleared = 0;
 
+let rotated: ((token: { type: string; data: string }) => void) | undefined;
 mock.module("expo-notifications", () => ({
+  getPermissionsAsync: async () => ({ granted: true }),
+  getDevicePushTokenAsync: async () => ({ type: "ios", data: "one" }),
+  unregisterForNotificationsAsync: async () => {},
+  addPushTokenListener: (f: typeof rotated) => {
+    rotated = f;
+    return { remove() {} };
+  },
   DEFAULT_ACTION_IDENTIFIER,
   addNotificationReceivedListener: () => ({ remove: () => undefined }),
   addNotificationResponseReceivedListener: (
@@ -78,4 +86,17 @@ describe("Expo push actions", () => {
 
     expect(actions).toEqual(["launch-2", "running-3"]);
   });
+});
+test("rotation after disable is suppressed", async () => {
+  let calls = 0;
+  const push = createExpoPushNotificationsCapability({
+    onRegistration: () => {
+      calls++;
+    },
+  });
+  await push.enable();
+  await push.disable();
+  rotated?.({ type: "ios", data: "next" });
+  await Promise.resolve();
+  expect(calls).toBe(1);
 });

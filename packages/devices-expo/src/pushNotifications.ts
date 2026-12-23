@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import {
   DeviceError,
+  createDevicePushLifecycle,
   availableCapability,
   type DevicePushNotification,
   type DevicePushNotificationsCapability,
@@ -96,56 +97,68 @@ export const createExpoPushNotificationsCapability = (
   options: ExpoPushNotificationsOptions = {},
 ): DevicePushNotificationsCapability => {
   let tokenSubscription: { remove(): void } | undefined;
+  const guard = createDevicePushLifecycle(async () => {
+    return (
+      permission(await Notifications.getPermissionsAsync()).state === "granted"
+    );
+  });
   return {
     capability: async () => availableCapability("native"),
-    disable: async () => {
-      let backendError: unknown;
-      try {
-        await options.onUnregistration?.();
-      } catch (error) {
-        backendError = error;
-      }
-      try {
-        tokenSubscription?.remove();
-        tokenSubscription = undefined;
-        await Notifications.unregisterForNotificationsAsync();
-      } catch (error) {
-        throw expoFailure(
-          error,
-          "Failed to disable native push notifications.",
-        );
-      }
-      if (backendError !== undefined)
-        throw expoFailure(
-          backendError,
-          "Native push was disabled, but its backend installation could not be removed.",
-        );
-    },
-    enable: async () => {
-      try {
-        const token = registration(
-          await Notifications.getDevicePushTokenAsync(),
-        );
-        await options.onRegistration?.(token);
-        tokenSubscription?.remove();
-        tokenSubscription = Notifications.addPushTokenListener((next) => {
-          void Promise.resolve(
-            options.onRegistration?.(registration(next)),
-          ).catch(() => undefined);
-        });
-      } catch (registrationError) {
+    disable: () =>
+      guard.disable(async () => {
+        let backendError: unknown;
         try {
+          await options.onUnregistration?.();
+        } catch (error) {
+          backendError = error;
+        }
+        try {
+          tokenSubscription?.remove();
+          tokenSubscription = undefined;
           await Notifications.unregisterForNotificationsAsync();
-        } catch (rollbackError) {
-          throw new DeviceError(
-            "failed",
-            "Native push registration failed and could not be rolled back.",
-            { cause: new AggregateError([registrationError, rollbackError]) },
+        } catch (error) {
+          throw expoFailure(
+            error,
+            "Failed to disable native push notifications.",
           );
         }
-        throw expoFailure(registrationError, "Failed to register native push.");
-      }
-    },
+        if (backendError !== undefined)
+          throw expoFailure(
+            backendError,
+            "Native push was disabled, but its backend installation could not be removed.",
+          );
+      }),
+    enable: () =>
+      guard.enable(async (check, rotate) => {
+        try {
+          const token = registration(
+            await Notifications.getDevicePushTokenAsync(),
+          );
+          await check();
+          await options.onRegistration?.(token);
+          await check();
+          tokenSubscription?.remove();
+          tokenSubscription = Notifications.addPushTokenListener((next) => {
+            rotate(async () => {
+              await options.onRegistration?.(registration(next));
+            });
+          });
+        } catch (registrationError) {
+          try {
+            await Notifications.unregisterForNotificationsAsync();
+          } catch (rollbackError) {
+            throw new DeviceError(
+              "failed",
+              "Native push registration failed and could not be rolled back.",
+              { cause: new AggregateError([registrationError, rollbackError]) },
+            );
+          }
+          throw expoFailure(
+            registrationError,
+            "Failed to register native push.",
+          );
+        }
+      }),
     onAction: async (listener) => {
       // A tap that launched the app can arrive before anything subscribed,
       // so the launch response is replayed once to the first subscriber and

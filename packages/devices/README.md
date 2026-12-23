@@ -141,3 +141,7 @@ Ordinary storage is not appropriate for refresh tokens, private keys, or other
 durable credentials. `secureStorage` fails with a typed `unsupported` error until
 the selected provider installs a real secure-storage adapter. Its test
 implementation is an in-memory emulator, never a claim of cryptographic storage.
+
+### Push lifecycle upgrade
+
+Await granted permission before enabling. Await disable before switching accounts. Disable invalidates queued token callbacks and waits for started callbacks before backend removal. Persist installation and revision together in protected device storage. Keep a pending removal across restarts until the backend confirms it. Require a new token after removal. On permission or rotation failure reconcile the backend before re-enabling.

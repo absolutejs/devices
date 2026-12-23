@@ -24,7 +24,7 @@
     "peers": [
       {
         "name": "@absolutejs/devices",
-        "range": "^0.7.0"
+        "range": "^0.7.4"
       },
       {
         "name": "expo",

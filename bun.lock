@@ -12,11 +12,11 @@
     },
     "packages/devices": {
       "name": "@absolutejs/devices",
-      "version": "0.7.3",
+      "version": "0.7.4",
     },
     "packages/devices-capacitor": {
       "name": "@absolutejs/devices-capacitor",
-      "version": "0.8.3",
+      "version": "0.8.4",
       "dependencies": {
         "@capacitor/app": "^8.0.0",
         "@capacitor/browser": "^8.0.0",
@@ -65,7 +65,7 @@
     },
     "packages/devices-expo": {
       "name": "@absolutejs/devices-expo",
-      "version": "0.0.14",
+      "version": "0.0.15",
       "dependencies": {
         "@react-native-async-storage/async-storage": "2.2.0",
         "expo-application": "~57.0.2",

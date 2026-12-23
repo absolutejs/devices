@@ -114,3 +114,7 @@ rotation and authenticated removal.
 The JavaScript contract and native sources are tested in CI; release acceptance
 still requires the real iOS/Android simulator checklist because native Keychain
 and Keystore behavior cannot be proven by a browser test runner.
+
+### Push lifecycle upgrade
+
+Await granted permission before enabling. Await disable before switching accounts. Disable invalidates queued token callbacks and waits for started callbacks before backend removal. Persist installation and revision together in protected device storage. Keep a pending removal across restarts until the backend confirms it. Require a new token after removal. On permission or rotation failure reconcile the backend before re-enabling.

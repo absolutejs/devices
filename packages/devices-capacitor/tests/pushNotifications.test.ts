@@ -132,6 +132,7 @@ describe("Capacitor push notifications capability", () => {
       },
     });
 
+    await push.requestPermission();
     await expect(push.enable()).rejects.toMatchObject({ code: "failed" });
     expect(test.unregister).toHaveBeenCalledTimes(1);
   });
@@ -149,4 +150,13 @@ describe("Capacitor push notifications capability", () => {
     });
     await expect(push.enable()).rejects.toMatchObject({ code: "unsupported" });
   });
+});
+test("no registration callback before permission", async () => {
+  const registered = mock(async () => {});
+  const push = createCapacitorPushNotificationsCapability({
+    bindings: harness().bindings,
+    onRegistration: registered,
+  });
+  await expect(push.enable()).rejects.toThrow();
+  expect(registered).not.toHaveBeenCalled();
 });

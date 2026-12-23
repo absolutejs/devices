@@ -26,3 +26,7 @@ turns an inherited in-flight descriptor into one public `cancelled` operation
 and deletes the descriptor. Elapsed time is never treated as proof of
 cancellation, and a picker still owned by the current JavaScript process is
 never abandoned.
+
+### Push lifecycle upgrade
+
+Await granted permission before enabling. Await disable before switching accounts. Disable invalidates queued token callbacks and waits for started callbacks before backend removal. Persist installation and revision together in protected device storage. Keep a pending removal across restarts until the backend confirms it. Require a new token after removal. On permission or rotation failure reconcile the backend before re-enabling.
