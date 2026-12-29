@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/devices-capacitor",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "description": "Capacitor runtime adapter for @absolutejs/devices",
   "type": "module",
   "license": "BUSL-1.1",
@@ -24,7 +24,8 @@
     "README.md",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -88,7 +89,8 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "publishConfig": {
     "access": "public"
@@ -309,6 +311,8 @@
       "format": 1,
       "provider": "capacitor"
     },
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }
