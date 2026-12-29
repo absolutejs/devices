@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/devices",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "description": "Provider-neutral device capability contracts and web, SSR, and test adapters for AbsoluteJS",
   "type": "module",
   "license": "BUSL-1.1",
@@ -19,7 +19,8 @@
     "README.md",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -51,7 +52,8 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "publishConfig": {
     "access": "public"
@@ -61,6 +63,8 @@
     "typecheck": "tsc --noEmit"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }
