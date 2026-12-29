@@ -160,3 +160,28 @@ test("no registration callback before permission", async () => {
   await expect(push.enable()).rejects.toThrow();
   expect(registered).not.toHaveBeenCalled();
 });
+
+test("a late error listener is removed even after a timed-out registration is disabled", async () => {
+  const state = harness();
+  const plugin = state.bindings.pushNotifications;
+  const late = Promise.withResolvers<void>();
+  const removed: string[] = [];
+  plugin.addListener = (async (event: string) => {
+    if (event === "registrationError") await late.promise;
+    return {
+      remove: async () => {
+        removed.push(event);
+      },
+    };
+  }) as PushNotificationsPlugin["addListener"];
+  const push = createCapacitorPushNotificationsCapability({
+    bindings: state.bindings,
+    registrationTimeoutMs: 25,
+  });
+  await push.requestPermission();
+  await expect(push.enable()).rejects.toThrow("timed out");
+  await push.disable();
+  late.resolve();
+  await Bun.sleep(0);
+  expect(removed).toEqual(["registration", "registrationError"]);
+});
