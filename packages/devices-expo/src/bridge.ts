@@ -739,20 +739,32 @@ export const createExpoWebViewDeviceAdapter = (
 				const id = text(payload.id, "id");
 				if (seen.has(id)) return;
 				seen.add(id);
-				listener(await bridgedRestoredOperation(transport, payload.operation));
+				const operation = await bridgedRestoredOperation(transport, payload.operation);
+				if (active) listener(operation);
 			};
 			const stop = transport.on("devices.lifecycle.restoredOperation", (payload) => {
 				void deliver(payload);
 			});
-			const queued = await remote<Array<Record<string, unknown>>>(
-				transport,
-				"devices.lifecycle.takeRestoredOperations",
-			);
-			await Promise.all(queued.map(deliver));
-			return async () => {
+			const unsubscribe = async () => {
+				if (!active) return;
 				active = false;
 				await stop();
 			};
+			try {
+				const queued = await remote<Array<Record<string, unknown>>>(
+					transport,
+					"devices.lifecycle.takeRestoredOperations",
+				);
+				await Promise.all(queued.map(deliver));
+				return unsubscribe;
+			} catch (error) {
+				try {
+					await unsubscribe();
+				} catch (cleanupError) {
+					throw new AggregateError([error, cleanupError], "Restored operation setup and cleanup failed.");
+				}
+				throw error;
+			}
 		},
       onResume: (listener) => on("devices.lifecycle.resume", listener),
     },
