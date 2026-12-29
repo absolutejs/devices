@@ -268,11 +268,14 @@ export const createCapacitorPushNotificationsCapability = (
                     ),
                   ),
               );
-              await check();
+              // A timeout during addListener could not remove this handle.
+              // Once attached, finish owns cleanup even during the permission check.
               if (settled) {
                 await errorHandle.remove();
                 return;
               }
+              await check();
+              if (settled) return;
               await bindings.pushNotifications.register();
             } catch (error) {
               if (!received)
