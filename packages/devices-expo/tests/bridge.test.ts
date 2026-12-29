@@ -174,3 +174,28 @@ describe("Expo devices WebView bridge", () => {
     await host.close();
   });
 });
+
+test("restored operation setup removes its listener on queue failure", async () => {
+  let active = 0;
+  let attempts = 0;
+  const adapter = createExpoWebViewDeviceAdapter({
+    on() {
+      active++;
+      return () => { active--; };
+    },
+    async request() {
+      if (++attempts === 1) throw new Error("queue offline");
+      if (attempts === 2) return [{ id: "", operation: {} }];
+      return [];
+    },
+  }, []);
+  const subscribe = () => adapter.lifecycle.onRestoredOperation!(() => {});
+  await expect(subscribe()).rejects.toThrow("queue offline");
+  expect(active).toBe(0);
+  await expect(subscribe()).rejects.toThrow("id must be");
+  expect(active).toBe(0);
+  const stop = await subscribe();
+  expect(active).toBe(1);
+  await stop();
+  expect(active).toBe(0);
+});
